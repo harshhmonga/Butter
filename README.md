@@ -4,6 +4,8 @@ A minimal, modern **Rust** system-tray popup for **Windows** that puts your esse
 
 ## Using Butter on Windows 10 or 11 (Intel or AMD 64-bit)
 
+[Download Butter-Setup.exe](https://github.com/harshhmonga/Butter/raw/refs/heads/main/dist/Butter-Setup.exe)
+
 Double-click **Butter-Setup.exe**. It installs Butter for your account, creates Desktop and Start menu shortcuts, and opens the controls. If Microsoft Edge WebView2 is missing, setup needs an internet connection to install it.
 
 Click outside the panel to hide it. Click Butter by the clock to reopen it, or double-click the desktop shortcut. Check the **^** button if the icon is hidden. Right-click the icon for **Start with Windows** or **Quit Butter**.

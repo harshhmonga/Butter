@@ -11,4 +11,5 @@ Thumbs.db
 .idea/
 
 /.build-tools/
-/dist/
+/dist/*
+!/dist/Butter-Setup.exe
