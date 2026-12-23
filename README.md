@@ -2,6 +2,14 @@
 
 A minimal, modern **Rust** system-tray popup for **Windows** that puts your essential hardware controls one click away from the taskbar.
 
+## Using Butter on Windows 10 or 11 (Intel or AMD 64-bit)
+
+Double-click **Butter-Setup.exe**. It installs Butter for your account, creates Desktop and Start menu shortcuts, and opens the controls. If Microsoft Edge WebView2 is missing, setup needs an internet connection to install it.
+
+Click outside the panel to hide it. Click Butter by the clock to reopen it, or double-click the desktop shortcut. Check the **^** button if the icon is hidden. Right-click the icon for **Start with Windows** or **Quit Butter**.
+
+For the portable version, extract **Butter-Portable.zip** first. Keep both files together and double-click **Butter.exe**. This version needs WebView2 already installed.
+
 ## Features
 
 1. **Display Brightness**
@@ -80,8 +88,8 @@ Butter/
 # Run in development mode
 cargo run --manifest-path src-tauri/Cargo.toml
 
-# Build a compact release binary (src-tauri/target/release/butter.exe)
-cargo build --release --manifest-path src-tauri/Cargo.toml
+# Build a compact release binary (target/release/butter.exe)
+cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 ```
 
 No Node.js or npm step is needed because `ui/` is served directly by Tauri.
@@ -92,6 +100,10 @@ No Node.js or npm step is needed because `ui/` is served directly by Tauri.
 cargo install tauri-cli --version "^2"
 cargo tauri build
 ```
+
+### Packaging the GNU x64 build
+
+For the custom per-user installer, stage the Windows GNU release executable as `.build-tools/portable/Butter.exe` and the matching x64 `WebView2Loader.dll` from the webview2-com-sys build output beside it. Place the [Microsoft Evergreen Bootstrapper](https://developer.microsoft.com/microsoft-edge/webview2/) at `.build-tools/MicrosoftEdgeWebview2Setup.exe`. Create the `dist` directory and run `makensis packaging/Butter.nsi` from the repository root. The portable ZIP contains only the two files inside `portable`.
 
 ## Notes on Mouse Vendor APIs
 

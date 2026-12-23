@@ -1,11 +1,11 @@
 :root {
-  --surface: rgba(20, 22, 28, 0.86);
+  --surface: rgba(14, 16, 22, 0.82);
   --card: rgba(255, 255, 255, 0.045);
   --card-hover: rgba(255, 255, 255, 0.075);
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.16);
   --text: #f3f5f8;
-  --text-muted: rgba(235, 240, 248, 0.56);
+  --text-muted: rgba(235, 240, 248, 0.77);
   --accent: #60cdff;
   --accent-soft: rgba(96, 205, 255, 0.16);
   --accent-border: rgba(96, 205, 255, 0.42);
@@ -38,12 +38,16 @@ body {
 
 .popup {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-width: thin;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 9px;
-  background: var(--surface);
+  background: linear-gradient(var(--surface), var(--surface)),
+    url("background.jpg") center / cover no-repeat;
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
   border: 1px solid var(--border-strong);
@@ -53,6 +57,9 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   position: relative;
 }
+
+.popup > * { flex-shrink: 0; }
+[hidden] { display: none !important; }
 
 /* Header */
 .header {
@@ -68,12 +75,9 @@ body {
   gap: 7px;
 }
 
-.brand-dot {
-  width: 8px;
-  height: 8px;
+.brand-logo {
   border-radius: 50%;
-  background: var(--butter);
-  box-shadow: 0 0 10px rgba(246, 202, 93, 0.65);
+  box-shadow: 0 0 0 1px rgba(246, 202, 93, 0.5);
 }
 
 .brand-name {
@@ -145,7 +149,7 @@ body {
 }
 
 .toggle-tile:active:not(:disabled) {
-  transform: scale(0.98);
+  background: var(--accent-soft);
 }
 
 .toggle-tile:disabled {

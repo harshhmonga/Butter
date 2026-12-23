@@ -62,10 +62,7 @@ fn connect_wmi_root() -> Result<IWbemServices, String> {
 }
 
 fn variant_to_u32(var: &VARIANT) -> Option<u32> {
-    u8::try_from(var)
-        .ok()
-        .map(u32::from)
-        .or_else(|| u32::try_from(var).ok())
+    u32::try_from(var).ok()
         .or_else(|| i32::try_from(var).ok().and_then(|v| u32::try_from(v).ok()))
 }
 
@@ -174,7 +171,7 @@ fn set_wmi_brightness(level: u8, target_instance: Option<&str>) -> Result<usize,
 
         let mut in_sig = None;
         class_obj
-            .GetMethod(&method_name, 0, &mut in_sig, None)
+            .GetMethod(w!("WmiSetBrightness"), 0, &mut in_sig, std::ptr::null_mut())
             .map_err(|e| format!("WMI GetMethod(WmiSetBrightness) failed: {e}"))?;
         let in_sig = in_sig.ok_or("WmiSetBrightness signature missing")?;
 
@@ -259,12 +256,12 @@ fn enumerate_hmonitors() -> Vec<HMONITOR> {
 }
 
 fn physical_monitor_name(pm: &PHYSICAL_MONITOR, fallback_idx: usize) -> String {
-    let len = pm
-        .szPhysicalMonitorDescription
+    let description = pm.szPhysicalMonitorDescription;
+    let len = description
         .iter()
         .position(|&c| c == 0)
-        .unwrap_or(pm.szPhysicalMonitorDescription.len());
-    let s = String::from_utf16_lossy(&pm.szPhysicalMonitorDescription[..len])
+        .unwrap_or(description.len());
+    let s = String::from_utf16_lossy(&description[..len])
         .trim()
         .to_string();
     if s.is_empty() || s.eq_ignore_ascii_case("Generic PnP Monitor") {

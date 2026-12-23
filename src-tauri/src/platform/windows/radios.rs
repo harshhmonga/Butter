@@ -17,11 +17,21 @@ fn unavailable_item(kind: RadioKind, name: &str, msg: &str) -> RadioItem {
 }
 
 pub async fn get_radios_state() -> RadiosState {
+    tokio::task::spawn_blocking(read_radios).await.unwrap_or_else(|err| {
+        let message = err.to_string();
+        RadiosState {
+            wifi: unavailable_item(RadioKind::Wifi, "Wi-Fi", &message),
+            bluetooth: unavailable_item(RadioKind::Bluetooth, "Bluetooth", &message),
+        }
+    })
+}
+
+fn read_radios() -> RadiosState {
     let mut wifi = unavailable_item(RadioKind::Wifi, "Wi-Fi", "No Wi-Fi adapter found");
     let mut bluetooth = unavailable_item(RadioKind::Bluetooth, "Bluetooth", "No Bluetooth adapter found");
 
     let radios = match Radio::GetRadiosAsync() {
-        Ok(op) => match op.await {
+        Ok(op) => match op.get() {
             Ok(list) => list,
             Err(e) => {
                 let msg = format!("Radio query failed: {e}");
@@ -78,9 +88,15 @@ pub async fn get_radios_state() -> RadiosState {
 }
 
 pub async fn set_radio_state(kind: RadioKind, enabled: bool) -> Result<RadiosState, String> {
+    tokio::task::spawn_blocking(move || switch_radio(kind, enabled))
+        .await
+        .map_err(|err| err.to_string())?
+}
+
+fn switch_radio(kind: RadioKind, enabled: bool) -> Result<RadiosState, String> {
     let access = Radio::RequestAccessAsync()
         .map_err(|e| format!("Radio::RequestAccessAsync failed: {e}"))?
-        .await
+        .get()
         .map_err(|e| format!("Radio access request error: {e}"))?;
 
     if access != RadioAccessStatus::Allowed {
@@ -89,7 +105,7 @@ pub async fn set_radio_state(kind: RadioKind, enabled: bool) -> Result<RadiosSta
 
     let radios = Radio::GetRadiosAsync()
         .map_err(|e| format!("Radio::GetRadiosAsync failed: {e}"))?
-        .await
+        .get()
         .map_err(|e| format!("Failed to enumerate radios: {e}"))?;
 
     let target_kind = match kind {
@@ -110,7 +126,7 @@ pub async fn set_radio_state(kind: RadioKind, enabled: bool) -> Result<RadiosSta
                 radio
                     .SetStateAsync(target_state)
                     .map_err(|e| format!("SetStateAsync failed: {e}"))?
-                    .await
+                    .get()
                     .map_err(|e| format!("Failed to switch radio state: {e}"))?;
             }
         }
@@ -123,5 +139,5 @@ pub async fn set_radio_state(kind: RadioKind, enabled: bool) -> Result<RadiosSta
         });
     }
 
-    Ok(get_radios_state().await)
+    Ok(read_radios())
 }

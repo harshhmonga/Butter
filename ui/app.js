@@ -6,9 +6,6 @@
   const events = window.__TAURI__?.event;
   const isTauri = Boolean(tauri && typeof tauri.invoke === "function");
 
-  const BASE_HEIGHT = 470;
-  const APP_ROW_HEIGHT = 44;
-
   const state = {
     brightness: null,
     audio: null,
@@ -460,19 +457,6 @@
     }
   }
 
-  async function syncPopupHeight() {
-    if (!isTauri) return;
-    const count = state.audio?.sessions?.length || 1;
-    const extraMixer = state.mixerOpen ? Math.min(count * APP_ROW_HEIGHT + 22, 196) : 0;
-    const extraMouseSelect = (state.mouse?.devices?.length || 0) > 1 ? 30 : 0;
-    const targetH = Math.min(BASE_HEIGHT + extraMixer + extraMouseSelect, 660);
-    try {
-      await invoke("set_popup_height", { height: targetH });
-    } catch {
-      // ignore sizing errors in non-desktop previews
-    }
-  }
-
   async function refreshAll() {
     els.refreshBtn.classList.add("spinning");
     setTimeout(() => els.refreshBtn.classList.remove("spinning"), 560);
@@ -484,7 +468,6 @@
       renderBrightness(data.brightness);
       renderAudio(data.audio);
       renderMouse(data.mouse);
-      syncPopupHeight();
     } catch (e) {
       showToast(String(e));
     }
@@ -560,7 +543,6 @@
         showToast(String(e));
       }
     }
-    await syncPopupHeight();
   });
 
   async function toggleRadio(kind) {
@@ -578,22 +560,34 @@
   els.wifiToggle.addEventListener("click", () => toggleRadio("wifi"));
   els.btToggle.addEventListener("click", () => toggleRadio("bluetooth"));
 
-  const sendMouseDpi = throttle(async (deviceId, dpi) => {
+  // Only one hardware transaction at a time. Keep the latest slider value.
+  let pendingDpi = null;
+  let writingDpi = false;
+  async function sendMouseDpi(deviceId, dpi) {
+    pendingDpi = { deviceId, dpi };
+    if (writingDpi) return;
+    writingDpi = true;
     try {
-      const updated = await invoke("set_mouse_dpi", { deviceId, dpi });
-      if (updated) {
-        state.mouse = updated;
+      while (pendingDpi) {
+        const request = pendingDpi;
+        pendingDpi = null;
+        try {
+          const updated = await invoke("set_mouse_dpi", request);
+          if (updated && !pendingDpi) renderMouse(updated);
+        } catch (e) {
+          if (!pendingDpi && state.mouse) renderMouse(state.mouse);
+          showToast(String(e));
+        }
       }
-    } catch (e) {
-      showToast(String(e));
+    } finally {
+      writingDpi = false;
     }
-  }, 60);
+  }
 
   function applyMouseDpi(dpi) {
     const dev = activeMouseDevice();
     if (!dev) return;
     const clamped = Math.max(dev.min_dpi, Math.min(dev.max_dpi, dpi));
-    dev.dpi = clamped;
     els.dpiSlider.value = String(clamped);
     setSliderFill(els.dpiSlider);
     els.dpiValue.textContent = dev.supports_hardware_dpi

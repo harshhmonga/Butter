@@ -111,36 +111,6 @@ async fn set_mouse_dpi(device_id: String, dpi: u32) -> Result<MouseState, String
 }
 
 #[tauri::command]
-fn set_popup_height(app: AppHandle, height: f64) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("main") {
-        let clamped_h = height.clamp(360.0, 680.0);
-        let scale = window.scale_factor().unwrap_or(1.0);
-        let old_size = window.outer_size().map_err(|e| e.to_string())?;
-        let old_pos = window.outer_position().map_err(|e| e.to_string())?;
-        let new_h_px = (clamped_h * scale).round() as u32;
-        let new_w_px = old_size.width;
-        let delta_h = new_h_px as i32 - old_size.height as i32;
-
-        // Keep the bottom edge anchored near the taskbar when the App Mixer expands/collapses.
-        let mut new_y = old_pos.y - delta_h;
-        if let Ok(Some(monitor)) = window.current_monitor() {
-            let mon_top = monitor.position().y + (12.0 * scale).round() as i32;
-            if new_y < mon_top {
-                new_y = mon_top;
-            }
-        }
-
-        window
-            .set_size(PhysicalSize::new(new_w_px, new_h_px))
-            .map_err(|e| e.to_string())?;
-        window
-            .set_position(PhysicalPosition::new(old_pos.x, new_y))
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-#[tauri::command]
 fn hide_popup(app: AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
@@ -172,7 +142,7 @@ fn position_near_tray(window: &WebviewWindow, tray_rect: Option<&Rect>) {
     let scale = window.scale_factor().unwrap_or(1.0);
     let win_size = window
         .outer_size()
-        .unwrap_or(PhysicalSize::new((356.0 * scale) as u32, (470.0 * scale) as u32));
+        .unwrap_or(PhysicalSize::new((356.0 * scale) as u32, (510.0 * scale) as u32));
     let win_w = win_size.width as i32;
     let win_h = win_size.height as i32;
     let gap = (12.0 * scale).round() as i32;
@@ -194,35 +164,12 @@ fn position_near_tray(window: &WebviewWindow, tray_rect: Option<&Rect>) {
         return;
     };
 
-    let mon_pos = *monitor.position();
-    let mon_size = *monitor.size();
-    let mon_right = mon_pos.x + mon_size.width as i32;
-    let mon_bottom = mon_pos.y + mon_size.height as i32;
-    let taskbar_reserve = (48.0 * scale).round() as i32;
-
-    let (target_x, target_y) = if let Some(rect) = tray_rect {
-        let (rx, ry, rw, rh) = rect_to_physical(rect, scale);
-        let center_x = rx + rw / 2;
-        let center_y = ry + rh / 2;
-
-        // Handle top vs bottom taskbar seamlessly.
-        let is_top_bar = center_y < mon_pos.y + (mon_size.height as i32 / 2);
-        let y = if is_top_bar {
-            ry + rh + gap
-        } else {
-            ry - win_h - gap
-        };
-
-        let x = center_x - win_w / 2;
-        (x, y)
-    } else {
-        (mon_right - win_w - gap, mon_bottom - win_h - taskbar_reserve - gap)
-    };
-
-    let clamped_x = target_x.clamp(mon_pos.x + gap, (mon_right - win_w - gap).max(mon_pos.x + gap));
-    let clamped_y = target_y.clamp(mon_pos.y + gap, (mon_bottom - win_h - gap).max(mon_pos.y + gap));
-
-    let _ = window.set_position(PhysicalPosition::new(clamped_x, clamped_y));
+    // Use the same work-area corner for tray clicks and shortcut launches.
+    // The tray icon can move when Windows opens its overflow panel.
+    let work = monitor.work_area();
+    let x = work.position.x + (work.size.width as i32 - win_w - gap).max(0);
+    let y = work.position.y + (work.size.height as i32 - win_h - gap).max(0);
+    let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
 fn toggle_popup(app: &AppHandle, tray_rect: Option<&Rect>, force_show: bool) {
@@ -261,6 +208,11 @@ pub fn run() {
     let _ = env_logger::try_init();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|arg| arg == "--background") {
+                toggle_popup(app, None, true);
+            }
+        }))
         .manage(AppRuntime::default())
         .setup(|app| {
             // Apply subtle native translucency on Windows 11/10.
@@ -345,6 +297,9 @@ pub fn run() {
                 });
             }
 
+            if !std::env::args_os().any(|arg| arg == "--background") {
+                toggle_popup(app.handle(), None, true);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -358,7 +313,6 @@ pub fn run() {
             set_radio_state,
             get_mouse_devices,
             set_mouse_dpi,
-            set_popup_height,
             hide_popup,
             toggle_startup,
         ])

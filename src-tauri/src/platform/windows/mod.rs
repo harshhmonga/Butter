@@ -72,7 +72,7 @@ pub fn set_startup_enabled(enabled: bool) -> Result<(), String> {
         let result = if enabled {
             let exe = std::env::current_exe()
                 .map_err(|e| format!("Failed to resolve executable path: {e}"))?;
-            let quoted = format!("\"{}\"", exe.display());
+            let quoted = format!("\"{}\" --background", exe.display());
             let mut wide: Vec<u16> = quoted.encode_utf16().collect();
             wide.push(0);
             let bytes =
