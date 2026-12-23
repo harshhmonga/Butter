@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Butter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="popup" id="popup">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Butter</span>
+        <span class="preview-pill" id="preview-badge" hidden>Preview</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refresh-btn" title="Refresh devices" aria-label="Refresh devices">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Connectivity Toggles -->
+    <section class="toggles-grid" aria-label="Connectivity">
+      <button class="toggle-tile" id="wifi-toggle" type="button" aria-pressed="false">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+            <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <circle cx="12" cy="20" r="1" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="tile-text">
+          <span class="tile-title">Wi-Fi</span>
+          <span class="tile-sub" id="wifi-status">Off</span>
+        </span>
+      </button>
+
+      <button class="toggle-tile" id="bt-toggle" type="button" aria-pressed="false">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5" />
+          </svg>
+        </span>
+        <span class="tile-text">
+          <span class="tile-title">Bluetooth</span>
+          <span class="tile-sub" id="bt-status">Off</span>
+        </span>
+      </button>
+    </section>
+
+    <!-- Display Brightness -->
+    <section class="control-card" aria-label="Display brightness">
+      <div class="control-head">
+        <div class="control-label">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <span>Brightness</span>
+        </div>
+        <div class="control-right">
+          <select class="mini-select" id="display-select" aria-label="Select display" hidden></select>
+          <span class="value-readout" id="brightness-value">--%</span>
+        </div>
+      </div>
+      <div class="slider-row">
+        <input
+          type="range"
+          class="slider"
+          id="brightness-slider"
+          min="0"
+          max="100"
+          step="1"
+          value="70"
+          aria-label="Display brightness"
+        />
+      </div>
+      <p class="hint" id="brightness-hint" hidden></p>
+    </section>
+
+    <!-- System Volume & Per-App Mixer Dropdown -->
+    <section class="control-card" aria-label="Audio volume">
+      <div class="control-head">
+        <div class="control-label">
+          <button class="mute-btn" id="master-mute-btn" type="button" title="Toggle mute" aria-label="Toggle mute">
+            <svg id="vol-icon-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="vol-icon-muted" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+          <span class="label-stack">
+            <span>Volume</span>
+            <span class="sub-device" id="output-device-name">Default Output</span>
+          </span>
+        </div>
+        <div class="control-right">
+          <span class="value-readout" id="volume-value">--%</span>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <input
+          type="range"
+          class="slider"
+          id="volume-slider"
+          min="0"
+          max="100"
+          step="1"
+          value="60"
+          aria-label="Master volume"
+        />
+      </div>
+
+      <!-- App-specific volume dropdown -->
+      <button class="mixer-trigger" id="mixer-toggle" type="button" aria-expanded="false" aria-controls="mixer-panel">
+        <span class="mixer-trigger-left">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span>App volumes</span>
+          <span class="count-badge" id="mixer-count">0</span>
+        </span>
+        <svg class="chevron" id="mixer-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      <div class="mixer-panel" id="mixer-panel" hidden>
+        <div class="mixer-list" id="mixer-list"></div>
+      </div>
+    </section>
+
+    <!-- Mouse DPI -->
+    <section class="control-card" aria-label="Mouse DPI">
+      <div class="control-head">
+        <div class="control-label">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="3" width="12" height="18" rx="6" />
+            <line x1="12" y1="7" x2="12" y2="11" />
+          </svg>
+          <span class="label-stack">
+            <span class="mouse-title-row">
+              <span>Mouse DPI</span>
+              <span class="brand-badge" id="mouse-brand-badge" hidden></span>
+            </span>
+            <span class="sub-device" id="mouse-protocol">Detecting…</span>
+          </span>
+        </div>
+        <div class="control-right">
+          <span class="value-readout accent-num" id="dpi-value">--</span>
+        </div>
+      </div>
+
+      <select class="device-select" id="mouse-select" aria-label="Select mouse device" hidden></select>
+
+      <div class="slider-row">
+        <input
+          type="range"
+          class="slider"
+          id="dpi-slider"
+          min="100"
+          max="16000"
+          step="50"
+          value="800"
+          aria-label="Mouse DPI"
+        />
+      </div>
+
+      <div class="preset-row" id="dpi-presets"></div>
+      <p class="hint" id="mouse-hint" hidden></p>
+    </section>
+
+    <!-- Subtle error toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

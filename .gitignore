@@ -1,0 +1,11 @@
+# Rust / Cargo build outputs
+/target/
+/src-tauri/target/
+/src-tauri/gen/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
